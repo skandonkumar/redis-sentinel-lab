@@ -1,0 +1,62 @@
+version: "3.8"
+
+services:
+
+  redis-master:
+    image: redis:latest
+    container_name: redis-master
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./master/master.conf:/usr/local/etc/redis/redis.conf
+      - master-data:/data
+    ports:
+      - "6379:6379"
+
+  redis-replica-1:
+    image: redis:latest
+    container_name: redis-replica-1
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./replica/replica.conf:/usr/local/etc/redis/redis.conf
+      - replica1-data:/data
+    depends_on:
+      - redis-master
+
+  redis-replica-2:
+    image: redis:latest
+    container_name: redis-replica-2
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./replica/replica.conf:/usr/local/etc/redis/redis.conf
+      - replica2-data:/data
+    depends_on:
+      - redis-master
+
+  sentinel-1:
+    image: redis:latest
+    depends_on:
+      - redis-master
+    volumes:
+      - ./sentinel/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: sh -c "for i in {1..30}; do redis-cli -h redis-master -p 6379 ping > /dev/null 2>&1 && break || sleep 1; done; redis-server /usr/local/etc/redis/sentinel.conf --sentinel"
+
+  sentinel-2:
+    image: redis:latest
+    depends_on:
+      - redis-master
+    volumes:
+      - ./sentinel/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: sh -c "for i in {1..30}; do redis-cli -h redis-master -p 6379 ping > /dev/null 2>&1 && break || sleep 1; done; redis-server /usr/local/etc/redis/sentinel.conf --sentinel"
+
+  sentinel-3:
+    image: redis:latest
+    depends_on:
+      - redis-master
+    volumes:
+      - ./sentinel/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: sh -c "for i in {1..30}; do redis-cli -h redis-master -p 6379 ping > /dev/null 2>&1 && break || sleep 1; done; redis-server /usr/local/etc/redis/sentinel.conf --sentinel"
+    
+volumes:
+  master-data:
+  replica1-data:
+  replica2-data:
